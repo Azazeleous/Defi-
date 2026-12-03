@@ -41,6 +41,7 @@ import { AiMiningDashboard } from './components/AiMiningDashboard';
 import { AiMiningAnalyticsReporting } from './components/AiMiningAnalyticsReporting';
 import { MfaSecurityModal } from './components/MfaSecurityModal';
 import { MiningArbitrageCommandDashboard } from './components/MiningArbitrageCommandDashboard';
+import { UniversalMiningDiscoveryPanel } from './components/UniversalMiningDiscoveryPanel';
 
 export default function App() {
   const [workspaceMode, setWorkspaceMode] = useState<'mining-arbitrage' | 'arbitrage' | 'subsea' | 'quantum' | 'gaia' | 'nexus' | 'cryptic' | 'cec' | 'genesis' | 'uclk' | 'cryptic-platform' | 'singularity' | 'ai-mining' | 'mining-reports'>('mining-arbitrage');
@@ -309,6 +310,7 @@ export default function App() {
             onOpenReports={() => setWorkspaceMode('mining-reports')}
             subseaLatencyMs={subseaLatencyMs}
           />
+          <UniversalMiningDiscoveryPanel />
         </div>
       ) : workspaceMode === 'mining-reports' ? (
         <div className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 flex flex-col gap-6">

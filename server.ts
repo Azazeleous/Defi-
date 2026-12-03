@@ -26,6 +26,7 @@ import type { UnifiedMiningProfileId } from './src/contracts/mining-profiles';
 import { CANONICAL_MINING_PROFILES } from './src/contracts/mining-profiles';
 import { globalMfaAuthService } from './src/services/mfaAuthService';
 import { globalMiningAdapter } from './src/engine/mining/miningTelemetryAdapter';
+import { discoverEvmAddress, PublicEvmDiscoveryError } from './src/engine/mining/publicEvmDiscovery';
 import { globalBellmanFordDetector } from './src/engine/arbitrage/bellmanFordDetector';
 import { globalMarketDataRouter } from './src/engine/arbitrage/marketDataProviders';
 
@@ -1461,6 +1462,41 @@ async function startServer() {
       });
     } catch (err: any) {
       res.status(500).json({ ok: false, error: err.message });
+    }
+  });
+
+
+  // CRYPTIC Universal Mining — public EVM address discovery (read-only).
+  app.post('/api/universal-mining/digital-asset/evm', async (req, res) => {
+    const role = resolveRole(req);
+    const address = String(req.body?.address || '').trim();
+    try {
+      globalCrypticRuntime.authorizeOrAudit(role, 'read:snapshot', 'UNIVERSAL_ASSET_DISCOVERY', 'DIGITAL_ASSET', address || 'unknown');
+      const rpcUrl = process.env.CRYPTIC_EVM_RPC_URL || '';
+      if (!rpcUrl) {
+        globalCrypticRuntime.recordAudit(role, 'UNIVERSAL_ASSET_DISCOVERY', 'DIGITAL_ASSET', address || 'unknown', 'ERROR', 'RPC_NOT_CONFIGURED');
+        return res.status(503).json({ ok: false, code: 'RPC_NOT_CONFIGURED' });
+      }
+      const result = await discoverEvmAddress(address, rpcUrl);
+      globalCrypticRuntime.recordAudit(
+        role,
+        'UNIVERSAL_ASSET_DISCOVERY',
+        'DIGITAL_ASSET',
+        address,
+        'ALLOW',
+        'observed payload_sha256=' + result.receipt.payload_sha256 + ' chain_id=' + result.receipt.payload.chain_id_decimal
+      );
+      return res.json({ ok: true, run_id: result.run_id, receipt: result.receipt });
+    } catch (err: any) {
+      if (err instanceof PublicEvmDiscoveryError) {
+        globalCrypticRuntime.recordAudit(role, 'UNIVERSAL_ASSET_DISCOVERY', 'DIGITAL_ASSET', address || 'unknown', 'ERROR', err.code);
+        return res.status(err.statusCode).json({ ok: false, code: err.code });
+      }
+      const denied = String(err?.message || '').startsWith('RBAC_DENIED');
+      if (!denied) {
+        globalCrypticRuntime.recordAudit(role, 'UNIVERSAL_ASSET_DISCOVERY', 'DIGITAL_ASSET', address || 'unknown', 'ERROR', 'DISCOVERY_FAILED');
+      }
+      return res.status(denied ? 403 : 500).json({ ok: false, code: denied ? 'RBAC_DENIED' : 'DISCOVERY_FAILED' });
     }
   });
 

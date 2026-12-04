@@ -31,6 +31,8 @@ jobs:
           node-version: "22"
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Verify canonical SHA-256d miner
+        run: npm run test:mining
       - name: Type-check and build
         run: npm run build
       - name: Publish web build artifact

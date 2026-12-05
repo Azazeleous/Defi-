@@ -8,10 +8,13 @@
  */
 import express, { type Request, type Response, type NextFunction } from 'express';
 import { isIP } from 'node:net';
-import crypto from 'node:crypto';
 import { CANONICAL_MINING_PROFILES } from '../../contracts/mining-profiles';
 import { solveNexusArxRoundtrip } from '../mining/nexusMathematicalSolver';
 import { solveHccgnHamiltonianCycle } from '../mining/hccgnHamiltonianSolver';
+import {
+  isNexusNetsecBearerAuthorized,
+  isNexusNetsecTrustedSource,
+} from './nexusNetsecPolicy';
 
 const app = express();
 app.disable('x-powered-by');
@@ -24,53 +27,9 @@ const allowedCidrs = (process.env.NEXUS_NETSEC_ALLOW_CIDRS || '')
   .map((entry) => entry.trim())
   .filter(Boolean);
 
-function normalizeIp(value: string | undefined): string {
-  return (value || '').replace(/^::ffff:/i, '');
-}
-
-function isLoopback(ip: string): boolean {
-  return ip === '::1' || ip.startsWith('127.');
-}
-
-function ipv4Number(ip: string): number | null {
-  if (isIP(ip) !== 4) return null;
-  const octets = ip.split('.').map(Number);
-  return (((octets[0] << 24) >>> 0) + (octets[1] << 16) + (octets[2] << 8) + octets[3]) >>> 0;
-}
-
-function inCidr(ip: string, cidr: string): boolean {
-  const [network, rawPrefix] = cidr.split('/');
-  const addressNumber = ipv4Number(ip);
-  const networkNumber = ipv4Number(network);
-  const prefix = rawPrefix === undefined ? 32 : Number(rawPrefix);
-  if (addressNumber === null || networkNumber === null || !Number.isInteger(prefix) || prefix < 0 || prefix > 32) {
-    return false;
-  }
-  const mask = prefix === 0 ? 0 : (0xffffffff << (32 - prefix)) >>> 0;
-  return (addressNumber & mask) === (networkNumber & mask);
-}
-
-function isTrustedSource(ip: string): boolean {
-  if (isLoopback(ip)) return true;
-  const tailscaleV4 = ipv4Number(ip);
-  if (tailscaleV4 !== null) {
-    const first = (tailscaleV4 >>> 24) & 0xff;
-    const second = (tailscaleV4 >>> 16) & 0xff;
-    if (first === 100 && second >= 64 && second <= 127) return true;
-  }
-  return allowedCidrs.some((cidr) => inCidr(ip, cidr));
-}
-
-function safeTokenMatch(header: string | undefined): boolean {
-  if (!bearerToken || !header?.startsWith('Bearer ')) return false;
-  const supplied = Buffer.from(header.slice(7));
-  const expected = Buffer.from(bearerToken);
-  return supplied.length === expected.length && crypto.timingSafeEqual(supplied, expected);
-}
-
 function guard(req: Request, res: Response, next: NextFunction): void {
-  const remoteIp = normalizeIp(req.socket.remoteAddress);
-  if (!isTrustedSource(remoteIp)) {
+  const remoteIp = req.socket.remoteAddress || '';
+  if (!isNexusNetsecTrustedSource(remoteIp, allowedCidrs)) {
     res.status(403).json({ ok: false, code: 'NETSEC_SOURCE_DENIED' });
     return;
   }
@@ -78,7 +37,7 @@ function guard(req: Request, res: Response, next: NextFunction): void {
     res.status(503).json({ ok: false, code: 'NETSEC_TOKEN_NOT_CONFIGURED' });
     return;
   }
-  if (!safeTokenMatch(req.header('authorization'))) {
+  if (!isNexusNetsecBearerAuthorized(req.header('authorization'), bearerToken)) {
     res.status(401).json({ ok: false, code: 'NETSEC_AUTH_REQUIRED' });
     return;
   }

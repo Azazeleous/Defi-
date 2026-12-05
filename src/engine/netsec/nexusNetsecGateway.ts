@@ -11,6 +11,7 @@ import { isIP } from 'node:net';
 import crypto from 'node:crypto';
 import { CANONICAL_MINING_PROFILES } from '../../contracts/mining-profiles';
 import { solveNexusArxRoundtrip } from '../mining/nexusMathematicalSolver';
+import { solveHccgnHamiltonianCycle } from '../mining/hccgnHamiltonianSolver';
 
 const app = express();
 app.disable('x-powered-by');
@@ -127,6 +128,17 @@ app.post('/api/nexus/solver/arx-roundtrip', (req, res) => {
   } catch (error) {
     const message = error instanceof Error ? error.message : 'SOLVER_REQUEST_INVALID';
     res.status(400).json({ ok: false, code: 'SOLVER_REQUEST_INVALID', error: message });
+  }
+});
+
+app.post('/api/nexus/solver/hccgn-cycle', (req, res) => {
+  try {
+    const startVertex = req.body?.startVertex === undefined ? 0 : Number(req.body.startVertex);
+    const receipt = solveHccgnHamiltonianCycle(startVertex);
+    res.status(receipt.verified ? 200 : 422).json({ ok: receipt.verified, receipt });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'HCCGN_SOLVER_FAILED';
+    res.status(400).json({ ok: false, code: 'HCCGN_SOLVER_FAILED', error: message });
   }
 });
 

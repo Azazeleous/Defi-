@@ -1,0 +1,50 @@
+name: Miner Fabric — Defi Mining Service CI
+
+on:
+  push:
+    branches:
+      - main
+      - "integration/**"
+      - "feature/**"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: defi-miner-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  typecheck-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Verify canonical SHA-256d miner
+        run: npm run test:mining
+      - name: Verify NEXUS reversible mathematical solver
+        run: npm run test:math
+      - name: Verify HCCGN Hamiltonian-cycle solver
+        run: npm run test:hccgn
+      - name: Verify NEXUS NetSec policy
+        run: npm run test:netsec
+      - name: Type-check and build
+        run: npm run build
+      - name: Publish web build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: defi-miner-service-dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14

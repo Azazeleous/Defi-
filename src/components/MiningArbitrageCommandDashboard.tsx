@@ -39,6 +39,7 @@ import type {
   ProfileMiningConfig,
 } from '../contracts/mining-profiles';
 import type { BellmanFordCycleOpportunity } from '../engine/arbitrage/bellmanFordDetector';
+import { PearlArbitrageGraph } from './PearlArbitrageGraph';
 
 ChartJS.register(
   CategoryScale,
@@ -974,6 +975,8 @@ export const MiningArbitrageCommandDashboard: React.FC<{
           </div>
         </div>
       </section>
+
+      <PearlArbitrageGraph opportunities={cycles} />
 
       {/* Paper Execution Receipt Confirmation Banner */}
       {lastExecutionReceipt && (

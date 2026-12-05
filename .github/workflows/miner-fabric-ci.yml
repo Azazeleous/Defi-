@@ -35,6 +35,8 @@ jobs:
         run: npm run test:mining
       - name: Verify NEXUS reversible mathematical solver
         run: npm run test:math
+      - name: Verify HCCGN Hamiltonian-cycle solver
+        run: npm run test:hccgn
       - name: Type-check and build
         run: npm run build
       - name: Publish web build artifact

@@ -1,25 +1,28 @@
 /**
  * NEXUS HCCGN exact Hamiltonian-cycle solver.
  *
- * Solves the 12-vertex, 4-regular cuboctahedral adjacency constraint directly.
- * It is a graph-constraint solution, not an external blockchain share or a
- * cryptographic-hash inverse. The returned cycle is independently rechecked.
+ * The 12 vertices correspond to the 12 edges of a cube. Two vertices are
+ * adjacent exactly when their cube-edges share an endpoint, yielding the
+ * 4-regular, 24-edge cuboctahedral graph (the cube's line graph).
+ *
+ * This solves the graph constraint directly. It is not an external blockchain
+ * share or a cryptographic-hash inverse. The returned cycle is rechecked.
  */
 import crypto from 'node:crypto';
 
 export const HCCGN_CUBOCTAHEDRON_ADJACENCY: readonly (readonly number[])[] = [
   [1, 2, 3, 4],
   [0, 2, 5, 6],
-  [0, 1, 6, 7],
-  [0, 4, 7, 8],
-  [0, 3, 8, 5],
-  [1, 4, 9, 10],
-  [1, 2, 10, 11],
-  [2, 3, 11, 8],
-  [3, 4, 7, 9],
-  [4, 5, 8, 10],
-  [5, 6, 9, 11],
-  [6, 7, 10, 8],
+  [0, 1, 8, 9],
+  [0, 4, 5, 7],
+  [0, 3, 8, 10],
+  [1, 3, 6, 7],
+  [1, 5, 9, 11],
+  [3, 5, 10, 11],
+  [2, 4, 9, 10],
+  [2, 6, 8, 11],
+  [4, 7, 8, 11],
+  [6, 7, 9, 10],
 ];
 
 export interface HccgnCycleReceipt {

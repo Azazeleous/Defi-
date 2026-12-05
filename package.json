@@ -12,6 +12,7 @@
     "lint": "tsc --noEmit",
     "test:mining": "tsx --test src/engine/mining/bitcoinSha256d.test.ts",
     "test:math": "tsx --test src/engine/mining/nexusMathematicalSolver.test.ts",
+    "test:hccgn": "tsx --test src/engine/mining/hccgnHamiltonianSolver.test.ts",
     "netsec": "tsx src/engine/netsec/nexusNetsecGateway.ts"
   },
   "dependencies": {

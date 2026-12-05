@@ -6,7 +6,7 @@
  * It does not invert SHA-256/BLAKE2b or claim a network-consensus PoW result.
  */
 import crypto from 'node:crypto';
-import { executeReversibleArxRoundtrip } from '../nexusPerpetualEngine';
+import { executeReversibleArxRoundtrip } from '../algorithmRegistry';
 
 export interface NexusArxRoundtripRequest {
   readonly initialWordsHex: string;

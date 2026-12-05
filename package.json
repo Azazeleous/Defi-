@@ -10,7 +10,9 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test:mining": "tsx --test src/engine/mining/bitcoinSha256d.test.ts"
+    "test:mining": "tsx --test src/engine/mining/bitcoinSha256d.test.ts",
+    "test:math": "tsx --test src/engine/mining/nexusMathematicalSolver.test.ts",
+    "netsec": "tsx src/engine/netsec/nexusNetsecGateway.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

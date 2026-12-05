@@ -14,7 +14,6 @@ import { solveNexusArxRoundtrip } from '../mining/nexusMathematicalSolver';
 
 const app = express();
 app.disable('x-powered-by');
-app.use(express.json({ limit: '16kb', strict: true }));
 
 const host = process.env.NEXUS_NETSEC_HOST || '127.0.0.1';
 const port = Number(process.env.NEXUS_NETSEC_PORT || 3443);
@@ -56,7 +55,7 @@ function isTrustedSource(ip: string): boolean {
   if (tailscaleV4 !== null) {
     const first = (tailscaleV4 >>> 24) & 0xff;
     const second = (tailscaleV4 >>> 16) & 0xff;
-    if (first === 100 && second >= 64 && second <= 127) return true; // 100.64.0.0/10
+    if (first === 100 && second >= 64 && second <= 127) return true;
   }
   return allowedCidrs.some((cidr) => inCidr(ip, cidr));
 }
@@ -89,7 +88,9 @@ function guard(req: Request, res: Response, next: NextFunction): void {
   next();
 }
 
+// Authorize source and bearer token before parsing any request body.
 app.use('/api/nexus', guard);
+app.use(express.json({ limit: '16kb', strict: true }));
 
 app.get('/api/nexus/netsec/status', (_req, res) => {
   res.json({
@@ -137,14 +138,14 @@ if (isIP(host) === 0 && host !== 'localhost') {
 }
 
 const server = app.listen(port, host, () => {
-  process.stdout.write(`NEXUS_NETSEC_LISTENING http://${host}:${port}\n`);
+  process.stdout.write(`NEXUS_NETSEC_LISTENING http://${host}:${port}\\n`);
   if (!bearerToken) {
-    process.stderr.write('NEXUS_NETSEC_LOCKED: set NEXUS_NETSEC_TOKEN before Axis requests.\n');
+    process.stderr.write('NEXUS_NETSEC_LOCKED: set NEXUS_NETSEC_TOKEN before Axis requests.\\n');
   }
 });
 
 function shutdown(signal: string): void {
-  process.stdout.write(`NEXUS_NETSEC_SHUTDOWN ${signal}\n`);
+  process.stdout.write(`NEXUS_NETSEC_SHUTDOWN ${signal}\\n`);
   server.close(() => process.exitCode = 0);
 }
 process.once('SIGINT', () => shutdown('SIGINT'));

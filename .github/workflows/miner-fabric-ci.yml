@@ -37,6 +37,8 @@ jobs:
         run: npm run test:math
       - name: Verify HCCGN Hamiltonian-cycle solver
         run: npm run test:hccgn
+      - name: Verify NEXUS NetSec policy
+        run: npm run test:netsec
       - name: Type-check and build
         run: npm run build
       - name: Publish web build artifact
